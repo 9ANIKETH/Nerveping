@@ -1,5 +1,6 @@
 # NervePing
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-nerveping.workers.dev-ff8a1f?style=for-the-badge&logo=cloudflare&logoColor=white)](https://nerveping.deyaniketh320.workers.dev/)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9.1-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
 ![joblib](https://img.shields.io/badge/joblib-1.6.0-4B8BBE?style=for-the-badge)
@@ -81,7 +82,7 @@ pip install -r requirements.txt
 python python/train_models.py
 python server.py
 ```
-Open **<http://127.0.0.1:8080>** in your browser.
+Live Deployment: **<https://nerveping.deyaniketh320.workers.dev/>**
 
 ### Option 2: Docker
 ```powershell
