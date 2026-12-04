@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="NervePing target dashboard: enter an IP or URL to resolve it, scan common service ports and inspect the findings.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>NervePing – Target Network Dashboard</title>
+<style>
+:root{--bg:#0b0907;--card:rgba(255,255,255,.04);--line:rgba(255,255,255,.09);--tx:#f4efe9;--mut:#8d857c;--ac:#ff8a1f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none}
+html,body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;height:100vh;overflow:hidden}
+body{height:100vh;overflow:hidden;padding:0;background:radial-gradient(ellipse at 85% 100%,#7a3d08 0,transparent 55%),radial-gradient(ellipse at 10% 0,#3a1f08 0,transparent 45%),var(--bg);display:flex;flex-direction:column}
+.app{width:100%;height:100vh;overflow:hidden;flex:1;display:flex;flex-direction:column;border:0;border-radius:0;background:linear-gradient(160deg,rgba(18,14,10,.78),rgba(10,8,6,.86));padding:22px 32px 26px;box-shadow:0 30px 80px #000a;position:relative;z-index:1}
+nav{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:22px;position:sticky;top:0;z-index:20;background:rgba(12,10,8,.88);backdrop-filter:blur(12px);padding:16px 20px;border-bottom:1px solid var(--line);border-radius:12px}
+.logo{font-size:20px;font-weight:600;letter-spacing:.5px;white-space:nowrap}
+.pills{display:flex;gap:6px;overflow-x:auto;margin-left:auto}
+.pills button{background:none;border:0;color:var(--mut);font-size:11px;padding:7px 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.pills button.on{background:rgba(255,255,255,.1);color:var(--tx)}
+.ic{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:13px}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#f0b27a,#7a4a2a);display:grid;place-items:center;font-size:10px;font-weight:700;color:#1b0e04}
+.hi{margin-left:auto;display:flex;align-items:baseline;gap:10px;white-space:nowrap}.hi small{color:var(--mut);font-size:11px}.hi h1{font-family:Georgia,serif;font-weight:400;font-size:16px}
+.by{font-size:11px;color:var(--mut);white-space:nowrap}.by b{color:var(--tx);font-weight:500}
+.search{display:flex;gap:8px;margin:0 0 18px;flex-shrink:0}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;flex:1;min-height:0;overflow:hidden;align-items:stretch}
+.search input{flex:1;min-width:0;height:46px;border-radius:12px;padding:0 14px;font-size:13px;color:var(--tx);background:rgba(255,255,255,.05);border:1px solid var(--line);outline:none;transition:border-color .2s,box-shadow .2s}
+.search input::placeholder{color:#6f675f}
+.search input:focus{border-color:rgba(255,138,31,.7);box-shadow:0 0 0 3px rgba(255,138,31,.12)}
+.search button{height:46px;padding:0 22px;border:0;border-radius:12px;background:linear-gradient(90deg,#ff7a00,#ffa63a);color:#2b1200;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap;transition:filter .2s}
+.search button:hover:not(:disabled){filter:brightness(1.07)}
+.search button:disabled{opacity:.62;cursor:progress}
+.left{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:start;overflow-y:auto;min-height:0;padding-right:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative}
+.card h2{font-size:11px;font-weight:500}.card p{font-size:9px;color:var(--mut);margin-top:3px}
+.wide{grid-column:span 2}
+.big{font-family:Georgia,serif;font-size:30px;font-weight:300}
+.right{position:relative;min-height:0;height:100%;width:100%;max-width:none;margin-left:0;border-radius:18px;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;background:var(--card);border:1px solid var(--line);padding:18px}
+#house{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;opacity:.55;pointer-events:none}
+#hexNet{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;opacity:.7;pointer-events:none}
+#flowLine,#flowArea,#flowDot{transition:all .45s cubic-bezier(.22,1,.36,1)}
+#mitreRing{transition:stroke-dashoffset .5s cubic-bezier(.22,1,.36,1)}
+.ops{position:relative;padding:0 6px}
+.ops .t{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.ops h2{font-size:18px;font-weight:400;line-height:1.25}
+.chips{display:flex;gap:6px}.chips span{font-size:10px;padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.ops hr{border:0;border-top:1px solid var(--line);margin:14px 0 10px}
+.dt{font-size:11px;margin-bottom:10px}.dt span{color:var(--mut)}
+.dt.sticky{position:sticky;top:-18px;z-index:10;background:rgba(16,13,10,.94);backdrop-filter:blur(10px);padding:10px 6px;margin:-8px -6px 8px;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:10.5px}
+th{color:var(--mut);font-weight:400;text-align:left;padding:6px 4px}
+td{padding:11px 4px;border-top:1px solid var(--line)}
+th:last-child,td:last-child{text-align:right}
+.tg{width:54px;height:24px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--mut);font-size:9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:flex-end;padding:0 4px;gap:4px;flex-direction:row-reverse;transition:.25s}
+.tg i{width:16px;height:16px;border-radius:50%;background:#2a2622;display:block;font-style:normal;font-size:8px;line-height:16px;text-align:center}
+.tg.on{background:linear-gradient(90deg,#ff7a00,#ffa63a);color:#3a1b00;flex-direction:row;justify-content:flex-start}
+.tg.on i{background:#ffd9a8}
+.state{font-size:9.5px;letter-spacing:.3px;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.state.hit{color:#ff8a1f}.state.clear{color:#4ade80}.state.no_data{color:#8d857c}.state.off{color:#6f675f}
+.bars{display:flex;align-items:flex-end;gap:10px;height:110px;margin-top:12px;position:relative}
+.bars div{flex:1;border-radius:3px;background:rgba(255,255,255,.14);height:4px;transition:height .9s cubic-bezier(.2,.8,.2,1);position:relative}
+.bars div.a{background:linear-gradient(#ffa63a,#ff7a00)}
+.bars div.a::before{content:"+2.4%";position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:8px;background:#ff7a00;color:#fff;padding:2px 5px;border-radius:4px}
+.bars+.lb,.lb{display:flex;gap:10px;font-size:8px;color:var(--mut);margin-top:6px}.lb span{flex:1;text-align:center;min-width:0}
+@keyframes up{from{opacity:0;transform:translateY(20px)}}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes pan{from{transform:scale(1)}to{transform:scale(1.06) translateX(-10px)}}
+@keyframes kp{0%,100%{filter:drop-shadow(0 0 2px #ff7a00)}50%{filter:drop-shadow(0 0 10px #ff7a00)}}
+@keyframes ring{from{stroke-dashoffset:264}}
+@keyframes arcd{from{stroke-dashoffset:380}}
+@keyframes glow{0%,100%{box-shadow:0 30px 80px #000a,0 0 0 rgba(255,138,31,0)}50%{box-shadow:0 30px 80px #000a,0 0 40px rgba(255,138,31,.18)}}
+nav,.hi,.card,.ops{animation:up .8s cubic-bezier(.2,.7,.2,1) both}
+.hi{animation-delay:.1s}.ops{animation-delay:.6s}
+.app{animation:glow 5s ease-in-out infinite}
+.card{transition:transform .3s,border-color .3s}.card:hover{transform:translateY(-3px);border-color:rgba(255,138,31,.45)}
+.pills button{transition:.25s}.pills button:hover{color:var(--tx)}
+.ic{transition:.25s}.ic:hover{background:rgba(255,138,31,.2);transform:scale(1.1)}
+#house{animation:pan 14s ease-in-out infinite alternate;transform-origin:60% 40%}
+#house polygon[fill="url(#g)"]{animation:tw 3s ease-in-out infinite}
+#knob{animation:kp 2s ease-in-out infinite}
+.ring{animation:ring 1.8s ease-out .5s both}
+#arc{animation:arcd 1.8s ease-out .4s both}
+tbody tr{transition:opacity .3s}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.bottom{display:grid;grid-template-columns:1.3fr 1.3fr .7fr .7fr;gap:14px;margin-top:16px;flex-shrink:0}
+@media(max-width:1264px){
+ html,body{height:auto;overflow:auto}
+ body{display:block}
+ .app{height:auto;min-height:100vh;overflow:visible}
+ nav{flex-wrap:wrap;overflow:visible}
+ .pills{order:3;width:100%;margin-left:0;flex-wrap:wrap;overflow:visible}
+ .hi{display:none}
+ .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:visible;flex:none;align-items:start}
+ .left{grid-column:1;grid-row:1;overflow:visible;padding-right:0}
+ .rightCol{grid-column:2;grid-row:1;overflow:visible;min-height:0;align-self:start}
+ .right{max-width:none;height:auto;min-height:0}
+ #reportList{min-height:300px!important}
+ .bottom{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+ .app{padding:14px}
+ nav{flex-wrap:wrap;position:static;gap:12px}
+ .pills{margin-left:0;width:100%}
+ .hi{margin-left:0}
+ .grid{display:flex;flex-direction:column}
+ .left,.rightCol{grid-column:auto;grid-row:auto}
+ .rightCol{align-self:auto}
+ .right{height:auto}
+ #reportList{min-height:340px!important}
+ .bottom{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+ .bottom{grid-template-columns:1fr}
+ .hi,.by{display:none}
+ nav{padding:12px}
+ .logo{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="house" aria-hidden="true" focusable="false" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice"></svg>
+<div class="app">
+<nav>
+ <div class="logo">NervePing</div>
+ <div class="pills" id="pills"><button class="on" data-tab="all">⌂ Overview</button><button data-tab="live_traffic">Live Traffic</button><button data-tab="pcap_forensics">PCAP Forensics</button><button data-tab="mitre">MITRE</button><button data-tab="ml">ML &amp; AI</button></div>
+ <div class="hi"><small>NervePing • Target scan forensics</small><h1>Threat Operations,</h1></div>
+ <div class="by">Made By <b>Aniketh Dey</b></div>
+</nav>
+<form class="search" id="scanForm" role="search">
+ <input id="scanInput" type="text" placeholder="Target URL or IP — e.g. 8.8.8.8 or example.com" aria-label="IP address or domain to scan" autocomplete="off" spellcheck="false">
+ <button id="scanBtn" type="submit">Scan target</button>
+</form>
+<div class="grid" role="main">
+ <div class="left">
+  <div class="card wide" style="height:100%;display:flex;flex-direction:column;min-height:0;padding-bottom:14px">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;flex-shrink:0">
+    <h2 style="margin:0;white-space:nowrap">Target Threat Report</h2>
+    <span id="liveStatus" role="status" aria-live="polite" style="font-size:10px;color:#4ade80;letter-spacing:.2px;white-space:nowrap;flex-shrink:0">● READY • Enter a target to scan</span>
+   </div>
+   <div id="reportList" style="flex:1;min-height:0;overflow-y:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px;padding-right:4px">
+    <div style="font-size:12px;color:#8d857c;padding:8px 0">Enter a target URL or IP above, then click <b>Scan target</b>.</div>
+   </div>
+  </div>
+ </div>
+ <div class="rightCol" style="display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto;width:100%">
+  <div class="right">
+   <div class="ops">
+    <div class="t" style="justify-content:space-between;align-items:center"><div style="font-size:12px;font-weight:600;color:#f4efe9;letter-spacing:.3px">Live Target Telemetry</div><div class="chips" style="flex-wrap:wrap;gap:6px"><span id="inspectBtn" role="button" tabindex="0" style="cursor:pointer;background:rgba(255,138,31,.16);border-color:rgba(255,138,31,.45);color:#ffd9a8;font-weight:500" title="Re-scan the current target">⚡ Rescan</span><span id="pdfBtn" role="button" tabindex="0" style="cursor:pointer;background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.4);color:#bae6fd;font-weight:500" title="Download Threat Report as PDF">📄 PDF</span><span title="Open ports on the target" style="color:#ff8a1f"><b id="kwh" style="font-weight:600">0</b> Ports</span><span title="Last scan latency" style="color:#4ade80">● <b id="pingMs" style="font-weight:600">0</b> ms</span><span title="Findings for the target" style="color:#38bdf8"><b id="pktLoss" style="font-weight:600">0</b> Findings</span><span style="color:#a8a096">MITRE v15</span></div></div>
+    <hr><div class="dt sticky" style="display:flex;align-items:center;gap:10px">Detection Registry / <span id="cnt">0 armed</span><button id="allTg" class="tg" title="Arm every detector, or switch them all off" style="margin-left:auto;font-size:10px">ALL <span id="allLbl">ON</span></button></div>
+    <table><thead><tr><th>Detector Module</th><th>MITRE / Technique</th><th>Status</th><th>Hits</th><th>Control</th></tr></thead><tbody id="tb"></tbody></table>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="bottom">
+ <div class="card" style="height:185px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>ML Anomaly Sensitivity</h2><span id="sensState" style="font-size:9px;color:#a8a096">● MANUAL</span></div><p>DGA Perplexity • Threshold Tuning</p><p id="sensInfo" style="font-size:10px;color:#a8a096;margin-top:6px">DGA entropy ≥ – • C2 IAT CV ≤ – • Turn detectors on to arm</p>
+  <svg viewBox="0 0 300 130" style="position:absolute;left:0;bottom:0;width:100%;height:140px">
+   <path d="M30 112 A120 90 0 0 1 270 112" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/>
+   <path id="arc" d="M30 112 A120 90 0 0 1 270 112" fill="none" stroke="#ff8a1f" stroke-width="1.5" stroke-dasharray="380" stroke-dashoffset="150"/>
+   <circle cx="30" cy="112" r="3" fill="#777"/><circle cx="270" cy="112" r="3" fill="#777"/>
+   <circle id="knob" cx="150" cy="22" r="8" fill="#ff7a00"/><circle id="knobDot" cx="150" cy="22" r="3" fill="#ffd9a8"/>
+   <text x="150" y="76" fill="#a8a096" font-size="11" text-anchor="middle">Sensitivity</text>
+   <text x="150" y="98" fill="#f4efe9" font-family="Georgia,serif" font-size="22" text-anchor="middle"><tspan id="af">60</tspan><tspan font-size="13" fill="#ff8a1f"> %</tspan></text>
+   <g stroke="#8d857c" stroke-width=".7" id="ticks"></g>
+  </svg>
+  <input id="rng" type="range" min="0" max="100" value="0" disabled style="position:absolute;left:20px;right:20px;bottom:6px;opacity:0;pointer-events:none;cursor:default;height:40px" aria-label="ML Sensitivity">
+ </div>
+ <div class="card" style="height:185px"><h2>Flow Analytics</h2><p>Target scan latency • ms</p>
+  <div style="display:flex;align-items:flex-end;gap:12px;margin-top:8px">
+   <div style="flex:1">
+    <svg id="flowChart" viewBox="0 0 260 95" style="width:100%;height:95px;display:block;overflow:visible">
+     <defs>
+      <linearGradient id="flowGrad" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0%" stop-color="#ff8a1f" stop-opacity="0.4"/>
+       <stop offset="100%" stop-color="#ff8a1f" stop-opacity="0"/>
+      </linearGradient>
+     </defs>
+     <path id="flowArea" fill="url(#flowGrad)" d=""/>
+     <path id="flowLine" fill="none" stroke="#ff8a1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d=""/>
+     <circle id="flowDot" cx="260" cy="50" r="3.5" fill="#ffd9a8" stroke="#ff8a1f" stroke-width="1.5"/>
+    </svg>
+    <div class="lb" id="flowTimes"><span>--:--</span><span>--:--</span><span>--:--</span><span>--:--</span><span>--:--</span><span>NOW</span></div>
+   </div>
+   <div class="big" id="pw" style="padding-bottom:14px;font-size:24px">0</div>
+  </div></div>
+ <div class="card" style="height:185px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>MITRE Coverage</h2><span style="font-size:9px;color:#4ade80">● TARGET</span></div><p>Techniques matched</p>
+  <svg viewBox="0 0 100 100" style="width:90px;display:block;margin:18px auto 0"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.1)"/><circle id="mitreRing" cx="50" cy="50" r="42" fill="none" class="ring" stroke="#ff8a1f" stroke-width="1.5" stroke-dasharray="264" stroke-dashoffset="264" transform="rotate(-90 50 50)"/><text id="mitrePct" x="50" y="52" text-anchor="middle" fill="#f4efe9" font-family="Georgia" font-size="20" font-weight="300">0</text><text x="50" y="66" text-anchor="middle" fill="#8d857c" font-size="7">% MATCHED</text></svg></div>
+ <div class="card" style="height:185px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Active Detectors</h2><span style="font-size:9px;color:#4ade80">● ARMED</span></div><p><span id="act">4</span>/<span id="actTotal">6</span> Armed now</p>
+  <div class="big" style="text-align:center;margin-top:36px" id="c24">4</div></div>
+</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+// Escape every value that comes from the API or user input before injecting HTML.
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sevColor={critical:'#ef4444',high:'#ff8a1f',medium:'#eab308',low:'#38bdf8'};
+const SEV_RANK={critical:4,high:3,medium:2,low:1};
+// Every technique the target scanner can report (detectors + service exposure).
+const ALL_TECHNIQUES=new Set(['T1071.001','T1573.002','T1568.002','T1048','T0855','T1021.004','T1071.004','T1190']);
+
+// Isometric infrastructure illustration
+(function(){
+ const s=$('#house');let h='<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#e8801a"/></linearGradient><radialGradient id="sky" cx=".5" cy=".7" r=".8"><stop offset="0" stop-color="#1f1a12"/><stop offset="1" stop-color="#0a0806"/></radialGradient><filter id="b"><feGaussianBlur stdDeviation="6"/></filter></defs><rect width="640" height="400" fill="url(#sky)"/>';
+ for(let i=0;i<9;i++)h+=`<circle cx="${20+i*28}" cy="${300+(i%3)*18}" r="${28+(i%4)*6}" fill="#0f160e" opacity=".8"/>`;
+ h+='<ellipse cx="330" cy="350" rx="260" ry="40" fill="#ff8a1f" opacity=".14" filter="url(#b)"/>';
+ const face=(x,y,dx,dy,w,hh,fill)=>`<polygon points="${x},${y} ${x+dx*w},${y+dy*w} ${x+dx*w},${y+dy*w+hh} ${x},${y+hh}" fill="${fill}"/>`;
+ const win=(x,y,dx,dy,u,v,uw,vh)=>{const p=(a,b)=>`${x+dx*a},${y+dy*a+b}`;return `<polygon points="${p(u,v)} ${p(u+uw,v)} ${p(u+uw,v+vh)} ${p(u,v+vh)}" fill="url(#g)" opacity="${.65+Math.random()*.35}" style="animation-delay:${(Math.random()*3).toFixed(2)}s;animation-duration:${(2+Math.random()*3).toFixed(1)}s"/>`};
+ h+=face(100,200,1,.45,220,110,'#14110d')+face(320,299,1,-.45,200,110,'#1b1610');
+ h+=`<polygon points="100,200 320,299 520,209 300,110" fill="#2a231a"/>`;
+ for(let i=0;i<4;i++){h+=win(100,200,1,.45,18+i*54,22,40,66)}
+ for(let i=0;i<3;i++){h+=win(320,299,1,-.45,16+i*58,24,42,62)}
+ h+=face(150,150,1,.45,150,70,'#14110d')+face(300,217,1,-.45,130,70,'#1b1610');
+ h+=`<polygon points="150,150 300,217 430,158 280,92" fill="#332a1e"/>`;
+ for(let i=0;i<2;i++){h+=win(150,150,1,.45,14+i*64,14,48,44)}
+ h+=win(300,217,1,-.45,12,14,50,42)+win(300,217,1,-.45,76,14,40,42);
+ h+='<ellipse cx="330" cy="210" rx="170" ry="60" fill="#ff8a1f" opacity=".12" filter="url(#b)"/>';
+ s.innerHTML=h;
+})();
+// ticks
+(function(){let t='';for(let i=0;i<31;i++){const x=95+i*3.7;t+=`<line x1="${x}" y1="109" x2="${x}" y2="${i%5?112:115}"/>`}$('#ticks').innerHTML=t})();
+// sensitivity dial
+function setAir(v){v=Math.max(0,Math.min(100,Number(v)||0));$('#af').textContent=v;const a=Math.PI*(1-v/100);const cx=150+120*Math.cos(a),cy=112-90*Math.sin(a);[$('#knob'),$('#knobDot')].forEach(el=>{if(el){el.setAttribute('cx',cx);el.setAttribute('cy',cy)}});const arc=$('#arc');if(arc)arc.setAttribute('stroke-dashoffset',380*(1-v/100));updateSensInfo(v)}
+// Show the exact thresholds the backend derives from this sensitivity value.
+function updateSensInfo(v){
+ const ent=(3.6-(v-50)*0.01).toFixed(2);
+ const cv=(0.15+(100-v)*0.003).toFixed(3);
+ const armed=dev.some(d=>d.on);
+ const st=$('#sensState'),info=$('#sensInfo');
+ if(st){st.textContent=armed?'● LIVE':'● MANUAL';st.style.color=armed?'#4ade80':'#a8a096'}
+ if(info)info.textContent=armed?`DGA entropy ≥ ${ent} • C2 IAT CV ≤ ${cv} • armed → scans use these`:`DGA entropy ≥ ${ent} • C2 IAT CV ≤ ${cv} • arm a detector to use them`;
+}
+$('#rng').addEventListener('input',e=>setAir(e.target.value));
+// (initial dial position is painted after `dev` and the first render, below)
+
+// Detector registry state for the current target.
+const dev=[
+ {name:'C2 Beaconing',tech:'T1071.001 • IAT CV',cat:'live_traffic',tag:'mitre',on:0,state:'off',hits:0},
+ {name:'TLS JA3 & SNI',tech:'T1573.002 • TLS JA3',cat:'pcap_forensics',tag:'mitre',on:0,state:'off',hits:0},
+ {name:'DGA Scorer',tech:'T1568.002 • N-gram Entropy',cat:'live_traffic',tag:'ml',on:0,state:'off',hits:0},
+ {name:'IOC & MISP Lookup',tech:'T1048 • MISP & Local Intel',cat:'pcap_forensics',tag:'ml',on:0,state:'off',hits:0},
+ {name:'HTTP / FTP Extractor',tech:'T1071.001 • Stream Parser',cat:'pcap_forensics',tag:'mitre',on:0,state:'off',hits:0},
+ {name:'OT / ICS Attacks',tech:'T0855 • Modbus / DNP3',cat:'live_traffic',tag:'mitre',on:0,state:'off',hits:0}
+];
+let tab='all';
+let analysisBusy=false;
+let lastTarget='';
+let latencyHistory=[];
+let scanTimes=[];
+// When the page is opened directly from disk, talk to the local server explicitly.
+const API_BASE=/^https?:$/.test(location.protocol)?'':'http://127.0.0.1:8080';
+const api=path=>API_BASE+path;
+// Translates raw browser fetch errors into actionable messages.
+const SERVER_HINT='Local scan server not reachable. Run "python server.py" in the NervePing folder, then open http://127.0.0.1:8080 (opening index.html from disk will not reach the scan API).';
+function fetchError(err){
+ const m=String(err&&err.message||err||'');
+ if(/failed to fetch|networkerror|load failed|err_connection|typeerror/i.test(m))return m+' — '+SERVER_HINT;
+ return m||'Scan failed';
+}
+
+
+function setLiveStatus(text,color){const st=$('#liveStatus');if(!st)return;st.textContent=text;st.style.color=color}
+
+function stateLabel(d){
+ if(d.state==='hit')return d.name==='OT / ICS Attacks'?'Exposed':`${d.hits} hit${d.hits===1?'':'s'}`;
+ if(d.state==='clear')return 'Clear';
+ if(d.state==='no_data')return 'No data';
+ if(d.state==='off')return 'Off';
+ return 'Waiting';
+}
+
+function render(){
+ const list=tab==='all'?dev:dev.filter(d=>d.cat===tab||d.tag===tab);
+ const ol=$('#allLbl');if(ol)ol.textContent=dev.some(d=>d.on)?'\u2192 OFF':'ON';
+ if(typeof updateSensInfo==='function')updateSensInfo(Number($('#rng')&&$('#rng').value)||0);
+ $('#tb').innerHTML=list.map(d=>{
+  const i=dev.indexOf(d);
+  return `<tr data-i="${i}"><td>⌁ &nbsp;${esc(d.name)}</td><td>${esc(d.tech)}</td><td><span class="state ${d.state}">${stateLabel(d)}</span></td><td>${d.hits}</td><td><button class="tg ${d.on?'on':''}" data-i="${i}" aria-pressed="${d.on?'true':'false'}"><i aria-hidden="true">⏻</i><span class="sr">${esc(d.name)} </span><span>${d.on?'on':'off'}</span></button></td></tr>`;
+ }).join('');
+ const on=dev.filter(d=>d.on);
+ $('#cnt').textContent=on.length+' armed';
+ $('#act').textContent=on.length;
+ $('#actTotal').textContent=dev.length;
+ $('#c24').textContent=on.length;
+ list.forEach(d=>{const r=document.querySelector(`#tb tr[data-i="${dev.indexOf(d)}"]`);if(r)r.style.opacity=d.on?1:.6});
+}
+
+function renderReport(findings,modules){
+ const rl=$('#reportList');
+ const sevCard=f=>{
+  const sev=String(f.severity||'low').toLowerCase();
+  const c=sevColor[sev]||'#a8a096';
+  const conf=Math.round(Number(f.confidence||0)*100);
+  const ev=f.evidence&&typeof f.evidence==='object'?Object.entries(f.evidence).slice(0,3).map(([k,v])=>`<span style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);padding:2px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:9.5px;color:#c7bfb6">${esc(k)}: ${esc(String(v))}</span>`).join(''):'';
+  return `<div style="background:linear-gradient(135deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);border-left:3px solid ${c};border-radius:10px;padding:11px 13px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.22)">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px">
+    <strong style="color:#f4efe9;font-size:12.5px;font-weight:600;letter-spacing:.1px">${esc(f.title)}</strong>
+    <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+     <span style="font-size:9.5px;color:${c};background:${c}1a;border:1px solid ${c}44;padding:2px 7px;border-radius:99px;text-transform:uppercase;font-weight:700;letter-spacing:.4px">${esc(f.severity)}</span>
+     <span style="font-size:9.5px;color:#d6cfc7;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);padding:2px 7px;border-radius:99px;font-family:ui-monospace,monospace">${esc(f.mitre_id)}</span>
+    </div>
+   </div>
+   <div style="color:#b8b0a6;font-size:11.2px;line-height:1.45;margin-bottom:7px">${esc(f.description)}</div>
+   ${ev?`<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px">${ev}</div>`:''}
+   <div style="display:flex;justify-content:space-between;align-items:center;color:#8d857c;font-size:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:6px">
+    <span>Module: <b style="color:#d6cfc7;font-weight:500">${esc(f.module)}</b></span>
+    <span>Confidence: <b style="color:${c};font-weight:600">${conf}%</b></span>
+   </div>
+  </div>`;
+ };
+ const modCard=m=>{
+  const c=m.hit?'#ff8a1f':m.ran?'#4ade80':'#8d857c';
+  const badge=m.hit?`${m.hits} HIT${m.hits===1?'':'S'}`:(m.ran?'CLEAR':'NO DATA');
+  const verdict=m.hit?`${m.hits} hit${m.hits===1?'':'s'} detected`:(m.ran?'Checked, clear':'Needs flow data');
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.012));border:1px solid rgba(255,255,255,.07);border-left:3px solid ${c};border-radius:8px;padding:7px 11px;font-size:11.5px">
+   <div style="min-width:0">
+    <div style="color:#f4efe9;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.name)}</div>
+    <div style="color:#8d857c;font-size:10px;margin-top:1px">${esc(verdict)}</div>
+   </div>
+   <span style="font-size:9.5px;color:${c};background:${c}1a;border:1px solid ${c}44;padding:2px 8px;border-radius:99px;font-weight:700;letter-spacing:.4px;flex-shrink:0">${esc(badge)}</span>
+  </div>`;
+ };
+ let html=findings.map(sevCard).join('');
+ if(!findings.length){
+  html+='<div style="font-size:12px;color:#4ade80;padding:8px 0">No findings for this target with the currently armed modules.</div>';
+ }
+ if(Array.isArray(modules)&&modules.length){
+  html+=`<div style="font-size:10px;color:#a8a096;text-transform:uppercase;letter-spacing:.08em;margin:10px 0 4px">Detector results — ${modules.length} armed</div>`;
+  html+=`<div style="display:flex;flex-direction:column;gap:4px">${modules.map(modCard).join('')}</div>`;
+ }
+ rl.innerHTML=html;
+}
+
+function drawLatencyChart(){
+ const line=$('#flowLine');if(!line)return;
+ const vals=latencyHistory.length>1?latencyHistory:(latencyHistory.length===1?[latencyHistory[0],latencyHistory[0]]:[0,0]);
+ const max=Math.max(1,...vals)*1.15;
+ const min=Math.max(0,Math.min(...vals)*0.75);
+ const span=Math.max(1,max-min),W=260,H=90;
+ const n=vals.length;
+ const pts=vals.map((v,i)=>{
+  const x=n>1?(i/(n-1))*W:W/2;
+  const y=H-((v-min)/span)*(H-12)-6;
+  return [x.toFixed(1),y.toFixed(1)];
+ });
+ const lineD='M'+pts.map(p=>p.join(',')).join(' L');
+ line.setAttribute('d',lineD);
+ $('#flowArea').setAttribute('d',lineD+` L${W},${H} L0,${H} Z`);
+ const last=pts[pts.length-1];
+ $('#flowDot').setAttribute('cx',last[0]);
+ $('#flowDot').setAttribute('cy',last[1]);
+ $('#pw').textContent=latencyHistory.length?Math.round(latencyHistory[latencyHistory.length-1]):0;
+ const recent=scanTimes.slice(-5).map(t=>t.toTimeString().slice(0,5));
+ const labels=[...Array(Math.max(0,5-recent.length)).fill('--:--'),...recent,'NOW'];
+ $('#flowTimes').innerHTML=labels.map((l,i)=>`<span>${i===labels.length-1?'NOW':esc(l)}</span>`).join('');
+}
+drawLatencyChart();
+
+function applyScan(d){
+ const findings=Array.isArray(d.findings)?[...d.findings]:[];
+ findings.sort((a,b)=>(SEV_RANK[String(b.severity).toLowerCase()]||0)-(SEV_RANK[String(a.severity).toLowerCase()]||0));
+
+ const statusByName=new Map((Array.isArray(d.module_status)?d.module_status:[]).map(s=>[s.name,s]));
+ const otPorts=(Array.isArray(d.open_ports)?d.open_ports:[]).filter(p=>p.port===502||p.port===20000);
+ dev.forEach(m=>{
+  if(!m.on){m.state='off';m.hits=0;return}
+  const s=statusByName.get(m.name);
+  if(s){m.state=s.state;m.hits=Number(s.hits)||0;return}
+  // Fallback for an older backend response.
+  const hits=findings.filter(f=>f.module===m.name).length;
+  if(m.name==='OT / ICS Attacks'){m.state=otPorts.length?'hit':'clear';m.hits=otPorts.length}
+  else if(m.name==='DGA Scorer'||m.name==='IOC & MISP Lookup'){m.state=hits?'hit':'clear';m.hits=hits}
+  else{m.state='no_data';m.hits=0}
+ });
+ render();
+ // Show every armed detector's verdict in the Target Threat Report, so each
+ // button visibly drives the analysis output.
+ const summary=dev.filter(m=>m.on).map(m=>({name:m.name,state:m.state,hits:Number(m.hits)||0,hit:m.state==='hit'&&m.hits>0,ran:m.state==='hit'||m.state==='clear'}));
+ renderReport(findings,summary);
+
+ const ports=Array.isArray(d.open_ports)?d.open_ports:[];
+ $('#kwh').textContent=ports.length;
+ $('#pingMs').textContent=d.latency_ms;
+ $('#pktLoss').textContent=findings.length;
+
+ const matched=new Set(findings.map(f=>f.mitre_id).filter(t=>ALL_TECHNIQUES.has(t)));
+ const pct=Math.round(matched.size/ALL_TECHNIQUES.size*100);
+ $('#mitrePct').textContent=pct;
+ $('#mitreRing').style.strokeDashoffset=264-(264*pct/100);
+
+ const ms=Number(d.latency_ms)||0;
+ latencyHistory.push(ms);if(latencyHistory.length>24)latencyHistory.shift();
+ scanTimes.push(new Date());if(scanTimes.length>24)scanTimes.shift();
+ drawLatencyChart();
+
+ const now=new Date().toLocaleTimeString();
+ const tel=d.network_telemetry||{};
+ const telParts=[d.ip_family,tel.tls_version,tel.alpn?`ALPN:${tel.alpn}`:'',tel.iat_cv?`CV:${tel.iat_cv}`:''].filter(Boolean).join(' • ');
+ setLiveStatus(`● READY • ${now} • ${findings.length} findings • ${ports.length} open ports${telParts?' • '+telParts:''}`,'#4ade80');
+}
+
+let lastScanData=null;
+function downloadPdfReport(){
+ if(!lastScanData){setLiveStatus('● Run a scan first to export PDF','#ff8a1f');return;}
+ const d=lastScanData;
+ const tel=d.network_telemetry||{};
+ const findings=Array.isArray(d.findings)?d.findings:[];
+ const ports=(d.open_ports||[]).map(p=>`${p.port}/${p.service}`).join(', ')||'None';
+ const win=window.open('','_blank','width=900,height=700');
+ if(!win)return;
+ const rows=findings.length?findings.map(f=>`<div class="card"><div class="row"><strong>${esc(f.title)}</strong><span class="badge ${esc(String(f.severity||'low').toLowerCase())}">${esc(f.severity)} • ${esc(f.mitre_id)}</span></div><p>${esc(f.description)}</p><div class="meta">Module: ${esc(f.module)} | Confidence: ${Math.round(Number(f.confidence||0)*100)}%</div></div>`).join(''):'<p class="ok">No threats detected for this target.</p>';
+ win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>NervePing Report - ${esc(d.target)}</title><style>body{font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;padding:32px;max-width:820px;margin:auto}h1{margin:0 0 4px;font-size:22px;color:#111}small{color:#666}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0;padding:14px;background:#f8f6f3;border:1px solid #e5e0d8;border-radius:8px;font-size:12px}.card{border:1px solid #e5e0d8;border-left:4px solid #ff8a1f;border-radius:8px;padding:12px 14px;margin-bottom:10px;page-break-inside:avoid}.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.badge{font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:#fff3e6;color:#c25900}.badge.critical,.badge.high{background:#fee2e2;color:#b91c1c}.badge.medium{background:#fef3c7;color:#b45309}.meta{font-size:11px;color:#666;margin-top:6px}p{margin:4px 0;font-size:12.5px;line-height:1.45;color:#333}.ok{color:#15803d;font-weight:600}@media print{body{padding:12px}}</style></head><body><h1>NervePing — Target Threat Report</h1><small>Generated: ${new Date().toLocaleString()} • Target: <b>${esc(d.target)}</b> (${esc(d.resolved_ip)} • ${esc(d.ip_family||'IPv4')})</small><div class="grid"><div><b>Latency:</b> ${esc(String(d.latency_ms))} ms</div><div><b>Open Ports:</b> ${esc(ports)}</div><div><b>Findings:</b> ${findings.length}</div><div><b>TLS:</b> ${esc(tel.tls_version||'N/A')}</div><div><b>ALPN:</b> ${esc(tel.alpn||'N/A')}</div><div><b>IAT CV:</b> ${esc(String(tel.iat_cv||0))}</div></div><h2>Threat Findings</h2>${rows}<script>window.onload=()=>{setTimeout(()=>window.print(),250);};<\/script></body></html>`);
+ win.document.close();
+}
+$('#pdfBtn').addEventListener('click',downloadPdfReport);
+$('#pdfBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();downloadPdfReport();}});
+
+let liveTimer=null;
+function stopLiveScan(){
+ if(liveTimer){clearInterval(liveTimer);liveTimer=null;}
+ const ib=$('#inspectBtn');
+ if(ib){ib.textContent='⚡ Live (1s)';ib.title='Start 1-second live scan';}
+}
+function startLiveScan(target){
+ stopLiveScan();
+ const ib=$('#inspectBtn');
+ if(ib){ib.textContent='⏹ Stop Live';ib.title='Stop 1-second live scan';}
+ liveTimer=setInterval(()=>{
+  if(!analysisBusy&&lastTarget)runScan(lastTarget,true);
+ },1000);
+}
+
+async function runScan(explicitTarget,silent=false){
+ if(analysisBusy)return;
+ const target=(explicitTarget!==undefined?explicitTarget:$('#scanInput').value).trim();
+ if(!target){$('#scanInput').focus();setLiveStatus('● Enter a target URL or IP first','#ff8a1f');return}
+ analysisBusy=true;
+ const btn=$('#scanBtn');
+ if(!silent){
+  btn.disabled=true;btn.textContent='Scanning...';
+  setLiveStatus('● SCANNING...','#ff8a1f');
+ }
+ const ss=$('#sensState');if(ss){ss.textContent='● LIVE';ss.style.color='#ff8a1f'}
+ try{
+  const enabled=dev.filter(d=>d.on).map(d=>d.name);
+  const r=await fetch(api('/api/scan'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target,modules:enabled})});
+  let d={};try{d=await r.json()}catch{}
+  if(!r.ok||d.status!=='ok')throw new Error(d.error||`Scan failed (HTTP ${r.status})`);
+  lastTarget=d.target;
+  lastScanData=d;
+  if($('#scanInput').value.trim()!==target)$('#scanInput').value=target;
+  applyScan(d);
+  try{history.replaceState(null,'','?target='+encodeURIComponent(d.target))}catch{}
+ }catch(err){
+  stopLiveScan();
+  lastTarget='';
+  dev.forEach(m=>{m.state=m.on?'waiting':'off';m.hits=0});
+  render();
+  $('#kwh').textContent='0';
+  $('#pingMs').textContent='0';
+  $('#pktLoss').textContent='0';
+  $('#mitrePct').textContent='0';
+  $('#mitreRing').style.strokeDashoffset=264;
+  if(typeof updateSensInfo==='function')updateSensInfo(Number($('#rng').value)||0);
+  const msg=fetchError(err);
+  setLiveStatus('● ERROR • '+msg,'#ef4444');
+  $('#reportList').innerHTML=`<div style="padding:8px 10px;border:1px solid rgba(239,68,68,.3);border-radius:6px;color:#ef4444;font-size:12px">${esc(msg)}</div>`;
+ }finally{
+  analysisBusy=false;btn.disabled=false;btn.textContent='Scan target';
+ }
+}
+
+$('#scanForm').addEventListener('submit',async e=>{e.preventDefault();await runScan();if(lastTarget)startLiveScan(lastTarget);});
+$('#inspectBtn').addEventListener('click',()=>{if(liveTimer){stopLiveScan();}else if(lastTarget){startLiveScan(lastTarget);}else{runScan();}});
+$('#inspectBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#inspectBtn').click();}});
+
+$('#tb').addEventListener('click',async e=>{
+ const b=e.target.closest('.tg');if(!b)return;
+ const idx=Number(b.dataset.i);if(!(idx>=0&&idx<dev.length))return;
+ b.disabled=true;
+ try{
+  const r=await fetch(api('/api/toggle'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:idx})});
+  let d={};try{d=await r.json()}catch{}
+  if(!r.ok||!d.ok)throw new Error(d.error||'Toggle failed');
+  (d.modules||[]).forEach((m,i)=>{if(dev[i])dev[i].on=Number(m.on)?1:0});
+  render();
+  if(lastTarget)runScan(lastTarget);
+ }finally{
+  b.disabled=false;
+ }
+});
+
+$('#allTg').addEventListener('click',async e=>{
+ e.preventDefault();
+ const b=$('#allTg');b.disabled=true;
+ const turningOn=!dev.some(d=>d.on);
+ try{
+  // Batch: push each module into the requested state via /api/toggle.
+  for(let i=0;i<dev.length;i++){
+   if(turningOn ? !dev[i].on : dev[i].on)
+    try{const r=await fetch(api('/api/toggle'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})});if(r.ok){const d=await r.json();if(d.ok&&dev[i])dev[i].on=Number(d.module.on)?1:0}}catch{}
+  }
+  dev.forEach(m=>{m.on=turningOn?1:0;m.state=turningOn?'waiting':'off';m.hits=0});
+  render();
+  runScan(lastTarget||undefined);
+ }finally{b.disabled=false}
+});
+
+$('#rng').addEventListener('change',async e=>{
+ const value=Number(e.target.value);
+ try{
+  const r=await fetch(api('/api/sensitivity'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({value})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  runScan(lastTarget||undefined);
+ }catch{}
+});
+
+// nav filter
+$('#pills').addEventListener('click',e=>{
+ if(e.target.tagName!=='BUTTON')return;
+ document.querySelectorAll('#pills button').forEach(b=>b.classList.remove('on'));
+ e.target.classList.add('on');
+ tab=e.target.dataset.tab||'all';
+ render();
+});
+// stagger cards
+document.querySelectorAll('.card').forEach((c,i)=>c.style.animationDelay=(.2+i*.12)+'s');
+
+render();
+setAir(Number($('#rng').value)||0);
+(async function init(){
+ try{
+  const r=await fetch(api('/api/status'));
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const st=await r.json();
+  if(Array.isArray(st.modules))st.modules.forEach((m,i)=>{if(dev[i])dev[i].on=Number(m.on)?1:0});
+  if(Number.isFinite(st.sensitivity)){$('#rng').value=st.sensitivity;setAir(st.sensitivity)}
+  render();
+ }catch{
+  setLiveStatus('● Status unavailable','#ef4444');
+ }
+ // Support /?target=example.com for direct scans.
+ const initialTarget=new URLSearchParams(location.search).get('target');
+ if(initialTarget){$('#scanInput').value=initialTarget;runScan(initialTarget)}
+})();
+
+// Full-page hexadecimal network packet flow animation
+(function startHexFlow(){
+ const c=document.createElement('canvas');
+ c.id='hexNet';
+ document.body.insertBefore(c,document.body.firstChild);
+ const ctx=c.getContext('2d');
+ if(!ctx)return;
+ let w=0,h=0,lanes=[];
+ const hexChars='0123456789ABCDEF';
+ const randHex=n=>Array.from({length:n},()=>hexChars[Math.floor(Math.random()*16)]+hexChars[Math.floor(Math.random()*16)]).join(' ');
+ function resize(){
+  w=c.width=window.innerWidth;
+  h=c.height=window.innerHeight;
+  const count=Math.max(10,Math.floor(h/75));
+  lanes=Array.from({length:count},(_,i)=>({
+   y:(i+0.5)*(h/count),
+   x:Math.random()*w,
+   speed:(1.2+Math.random()*1.8)*(i%2===0?1:-1),
+   text:randHex(6+Math.floor(Math.random()*5)),
+   alpha:0.25+Math.random()*0.45
+  }));
+ }
+ resize();
+ window.addEventListener('resize',resize);
+ function draw(){
+  ctx.clearRect(0,0,w,h);
+  ctx.font='600 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+  for(const l of lanes){
+   ctx.strokeStyle='rgba(255,138,31,0.08)';
+   ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(0,l.y);ctx.lineTo(w,l.y);ctx.stroke();
+   l.x+=l.speed;
+   if(l.speed>0&&l.x>w+260){l.x=-260;l.text=randHex(6+Math.floor(Math.random()*5));}
+   if(l.speed<0&&l.x<-260){l.x=w+260;l.text=randHex(6+Math.floor(Math.random()*5));}
+   ctx.fillStyle=`rgba(255,138,31,${l.alpha})`;
+   ctx.beginPath();ctx.arc(l.x,l.y,2.4,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=`rgba(255,176,92,${l.alpha*0.85})`;
+   ctx.fillText('0x '+l.text,l.x+(l.speed>0?10:-190),l.y-5);
+  }
+  requestAnimationFrame(draw);
+ }
+ requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

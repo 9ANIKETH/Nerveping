@@ -12,6 +12,18 @@
 
 ---
 
+## Dashboard Preview
+
+![NervePing Dashboard](nerveping.png)
+
+### Live Walkthrough
+
+| Target Scan & Telemetry | Live 1s Monitoring & Detectors | Threat Report & PDF Export |
+| :---: | :---: | :---: |
+| ![Part 1](assets/demo_part1.gif) | ![Part 2](assets/demo_part2.gif) | ![Part 3](assets/demo_part3.gif) |
+
+---
+
 ## Key Features
 
 - **1-Second Live Scan Mode:** Continuously probes the target every 1 second with non-overlapping async requests, updating latency graphs, MITRE coverage, and threat reports in real time.
